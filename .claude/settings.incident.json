@@ -237,6 +237,10 @@
       "Bash(gh api *-f *)",
       "Bash(gh api *--field*)",
       "Bash(gh api *-F *)",
+      "Bash(gh api -f*)",
+      "Bash(gh api * -f*)",
+      "Bash(gh api -F*)",
+      "Bash(gh api * -F*)",
       "Bash(gh api *--raw-field*)",
       "Bash(gh api *--input*)",
       "PowerShell(gh api *-X*)",
@@ -244,6 +248,10 @@
       "PowerShell(gh api *-f *)",
       "PowerShell(gh api *--field*)",
       "PowerShell(gh api *-F *)",
+      "PowerShell(gh api -f*)",
+      "PowerShell(gh api * -f*)",
+      "PowerShell(gh api -F*)",
+      "PowerShell(gh api * -F*)",
       "PowerShell(gh api *--raw-field*)",
       "PowerShell(gh api *--input*)"
     ]
