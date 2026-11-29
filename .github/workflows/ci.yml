@@ -110,7 +110,11 @@ jobs:
       # Відгук викладача до WS6, пункт 1: гонку «запуск ↔ збереження версії» PGlite (одне з'єднання) не відтворює, а тут
       # справжній Postgres — дві сесії psql (ADR 0006). psql є в образі ubuntu-latest.
       - name: Race - launch_run vs save_template_version (two psql sessions)
-        run: bash scripts/db/launch-lock-race.sh
+        # Адреса одноразової бази — з supabase status, у журнал не друкується.
+        run: |
+          DB_URL=$(supabase status -o json | jq -r '.DB_URL')
+          [ -n "$DB_URL" ] && [ "$DB_URL" != "null" ] || { echo "::error::supabase status не дав DB_URL"; exit 1; }
+          DB_URL="$DB_URL" bash scripts/db/launch-lock-race.sh
       - name: Generated types (summary, never fails)
         continue-on-error: true
         run: |
