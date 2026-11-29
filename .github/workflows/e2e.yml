@@ -73,12 +73,13 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-shell
+      # Мережа раннера іноді рве apt чи завантаження браузера — до трьох спроб з паузою 20 с (відгук викладача до WS9).
       - name: Chromium для Playwright (кешу немає)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps --only-shell chromium
+        run: for i in 1 2 3; do npx playwright install --with-deps --only-shell chromium && exit 0; echo "::warning::Спроба $i не вдалась"; sleep 20; done; exit 1
       - name: Системні залежності Chromium (браузер із кешу)
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+        run: for i in 1 2 3; do npx playwright install-deps chromium && exit 0; echo "::warning::Спроба $i не вдалась"; sleep 20; done; exit 1
       - name: Playwright (webServer — npm run start на зібраному застосунку)
         run: npx playwright test
       - name: Жодного пропущеного тесту
