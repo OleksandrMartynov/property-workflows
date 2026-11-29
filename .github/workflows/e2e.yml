@@ -2,7 +2,7 @@
 # Supabase в раннері (доріжка A): жодних хмарних секретів, свіжа база на кожен прогін, тож @writes-тести безпечні.
 # Окремий workflow: назви jobs у ci.yml не змінюємо (на них тримається ruleset). Назва job — `e2e`.
 # Бонус WS8 (необов'язково). Джерело — демо-репо курсу, тег ws8-03-uat: там цей workflow зелений 4 з 4 прогонів.
-# Обов'язковою перевіркою ruleset-у можна зробити лише після першого зеленого прогону на main — і лише якщо хочете.
+# Обов'язкова перевірка ruleset-у solo-main з 2026-11-29 (відгук викладача до WS8); e2e запускається на кожному PR.
 name: e2e
 
 on:
@@ -63,8 +63,22 @@ jobs:
       - name: «Tenant move-in» — повторний прогін нічого не змінює (ідемпотентність, без версії 3)
         run: npm run template:ac -- --expect-no-changes
       - run: npm run build
-      - name: Chromium для Playwright
+      # Відгук викладача до WS9: браузер Playwright — з кешу (ключ — версія @playwright/test з package-lock), системні
+      # бібліотеки Chromium — щоразу (у кеш не потрапляють: вони ставляться apt у систему раннера).
+      - name: Версія Playwright
+        id: playwright
+        run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-shell
+      - name: Chromium для Playwright (кешу немає)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps --only-shell chromium
+      - name: Системні залежності Chromium (браузер із кешу)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
       - name: Playwright (webServer — npm run start на зібраному застосунку)
         run: npx playwright test
       - name: Жодного пропущеного тесту
