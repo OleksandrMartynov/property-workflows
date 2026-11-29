@@ -138,9 +138,12 @@ test.describe("Менеджер A на сторінці свого запуск�
       });
 
       await when("A завантажує файл «photo.png» через «Upload a text file»", async () => {
-        await block(page)
-          .locator("input[type=file]")
-          .setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("not a text file") });
+        // Саме через кнопку: якщо вона перестане відкривати вибір файлу, filechooser не з'явиться й тест упаде.
+        const [chooser] = await Promise.all([
+          page.waitForEvent("filechooser"),
+          block(page).getByRole("button", { name: "Upload a text file" }).click(),
+        ]);
+        await chooser.setFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("not a text file") });
       });
 
       await thenSettled(
