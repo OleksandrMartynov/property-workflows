@@ -69,3 +69,8 @@
   `save_template_version` червонить саме ці тести.
 - Архітектурне правило в `.github/workflows/architecture.yml` (задача 2; jobs `server-boundary` і `actions-auth`): кожна Server Action редактора викликає
   `getClaims()` через `requireViewer()` / `requireAdmin()` до запису — перевірка ролі не лише в базі, а й у дії.
+- Гонка «запуск ↔ збереження версії» на справжньому Postgres (додано 2026-11-29 за відгуком викладача до WS6):
+  `scripts/db/launch-lock-race.sh` у job `db-check` (`ci.yml`) — дві сесії `psql`. Поки `launch_run` у відкритій
+  транзакції, `save_template_version` того самого шаблону чекає (з `lock_timeout = 1s` падає з «lock timeout»), а
+  другий запуск — ні. Межа доказу: вставка в `runs` теж бере `for key share` на рядок шаблону (зовнішній ключ), тож
+  очікування збереження доводить поведінку «версія не зміниться посеред запуску», а не те, що саме `for share` її дає.

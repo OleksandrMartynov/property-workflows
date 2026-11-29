@@ -107,6 +107,14 @@ jobs:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
       - name: Apply all migrations and seed to a throwaway database
         run: supabase db start
+      # Відгук викладача до WS6, пункт 1: гонку «запуск ↔ збереження версії» PGlite (одне з'єднання) не відтворює, а тут
+      # справжній Postgres — дві сесії psql (ADR 0006). psql є в образі ubuntu-latest.
+      - name: Race - launch_run vs save_template_version (two psql sessions)
+        # Адреса одноразової бази — з supabase status, у журнал не друкується.
+        run: |
+          DB_URL=$(supabase status -o json | jq -r '.DB_URL')
+          [ -n "$DB_URL" ] && [ "$DB_URL" != "null" ] || { echo "::error::supabase status не дав DB_URL"; exit 1; }
+          DB_URL="$DB_URL" bash scripts/db/launch-lock-race.sh
       - name: Generated types (summary, never fails)
         continue-on-error: true
         run: |

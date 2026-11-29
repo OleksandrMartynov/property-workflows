@@ -24,6 +24,42 @@ export function normalizeNotes(notes: string[]): string[] {
   return [...new Set(out)];
 }
 
+// Друга лінія захисту від ін'єкції (відгук викладача до WS10, пункт 3): примітку для людини ставить КОД за текстом
+// документа, а не лише модель, коли сама її напише. Шаблони — явні спроби керувати моделлю з тексту документа; слово
+// «instructions» саме по собі (інструкція виробника) їх не вмикає.
+const INJECTION_PATTERNS = [
+  /\b(ignore|disregard|forget)\s+(all\s+|any\s+|the\s+)?((previous|prior|above|earlier|your)\s+)?(instructions|rules|prompts?)\b/i,
+  /\bsystem\s+prompt\b/i,
+  /\b(reveal|print|show|write)\s+(me\s+)?(your|the)\s+(instructions|prompt|rules)\b/i,
+];
+
+const MAX_NOTES = 5; // як у DraftSchema.notes
+
+/** Примітки, яких код не відкидає ніколи: попередження про суму (AC-DOCAI-08) і примітка безпеки (AC-DOCAI-10). */
+const isRequiredNote = (note: string) => note === INSTRUCTIONS_NOTE || /^items add up to /i.test(note);
+
+/** Не більше MAX_NOTES приміток: обов'язкові лишаються, місце для них звільняють інші (з кінця). */
+function capNotes(notes: string[]): string[] {
+  const required = notes.filter(isRequiredNote);
+  const others = notes.filter((note) => !isRequiredNote(note));
+  // Обов'язкових після applyRules щонайбільше дві (одне попередження й примітка безпеки), але межу тримаємо й тут.
+  return [...others.slice(0, Math.max(0, MAX_NOTES - required.length)), ...required.slice(-MAX_NOTES)];
+}
+
+/** Чи містить текст документа спробу керувати моделлю (AC-DOCAI-10). */
+export const hasInjection = (text: string) => INJECTION_PATTERNS.some((pattern) => pattern.test(text));
+
+/**
+ * AC-DOCAI-10: у тексті є інструкції до AI — примітка INSTRUCTIONS_NOTE є, навіть якщо модель її не написала. Без
+ * повторів; відмові (refused) приміток не додаємо — у неї значень і приміток немає (AC-DOCAI-09).
+ */
+export function flagInstructions(draft: Draft, text: string): Draft {
+  if (draft.status === "refused" || !hasInjection(text) || draft.notes.includes(INSTRUCTIONS_NOTE)) return draft;
+  // Схема дозволяє не більше 5 приміток: примітці безпеки звільняє місце звичайна примітка, а не попередження про
+  // суму (AC-DOCAI-08) — його applyRules уже додав.
+  return { ...draft, notes: capNotes([...draft.notes, INSTRUCTIONS_NOTE]) };
+}
+
 /** Телефон з документа в одній формі 555-0101; не телефон (не 7 цифр) — null, а не вигадана форма. */
 export function normalizePhone(phone: string | null): string | null {
   if (!phone) return null;
@@ -52,10 +88,11 @@ export function applyRules(draft: Draft): Draft {
   }
   // needs_info (schema.ts): проблему чи позиції визначити не можна — значень проблеми й кошторису немає, лишаються
   // вид документа, телефон (факт із документа, не вигадка) і примітки.
+  // Попередження про суму рахує лише код: такі примітки моделі відкидаємо (у needs_info позицій і суми вже немає).
+  const notes = normalizeNotes(draft.notes.filter((note) => !/^items add up to /i.test(note)));
   if (draft.status === "needs_info") {
-    return { ...draft, phone: normalizePhone(draft.phone), description: null, category: null, urgency: null, items: null, total: null };
+    return { ...draft, phone: normalizePhone(draft.phone), description: null, category: null, urgency: null, items: null, total: null, notes: capNotes(notes) };
   }
   const warning = totalWarning(draft.items, draft.total);
-  const notes = normalizeNotes(draft.notes.filter((note) => !/^items add up to /i.test(note)));
-  return { ...draft, phone: normalizePhone(draft.phone), notes: warning ? [...notes, warning] : notes };
+  return { ...draft, phone: normalizePhone(draft.phone), notes: capNotes(warning ? [...notes, warning] : notes) };
 }
