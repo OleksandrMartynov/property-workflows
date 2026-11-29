@@ -197,7 +197,9 @@ test.describe("Підрядник V: список, навігація й зак�
           await expect(page).toHaveURL(/\/runs$/);
           await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "Runs" })).toBeVisible();
           await expect(page.getByRole("main").getByRole("link", { name: "Apartment 12, move-in" })).toBeVisible();
-          await expect(navLinks(page)).toHaveText(["Runs", "Profile"]);
+          // Біля «Runs» — лічильник моїх задач «to do» (цифра й підпис для скрінрідера «N open tasks assigned to you»), тож
+          // перше посилання лише починається з «Runs»; інших пунктів, крім «Profile», немає.
+          await expect(navLinks(page)).toHaveText([/^Runs(\d+\d+ open tasks? assigned to you)?$/, "Profile"]);
         },
       );
     },
