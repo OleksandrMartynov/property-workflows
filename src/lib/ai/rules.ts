@@ -42,7 +42,8 @@ const isRequiredNote = (note: string) => note === INSTRUCTIONS_NOTE || /^items a
 function capNotes(notes: string[]): string[] {
   const required = notes.filter(isRequiredNote);
   const others = notes.filter((note) => !isRequiredNote(note));
-  return [...others.slice(0, Math.max(0, MAX_NOTES - required.length)), ...required];
+  // Обов'язкових після applyRules щонайбільше дві (одне попередження й примітка безпеки), але межу тримаємо й тут.
+  return [...others.slice(0, Math.max(0, MAX_NOTES - required.length)), ...required.slice(-MAX_NOTES)];
 }
 
 /** Чи містить текст документа спробу керувати моделлю (AC-DOCAI-10). */
@@ -87,10 +88,11 @@ export function applyRules(draft: Draft): Draft {
   }
   // needs_info (schema.ts): проблему чи позиції визначити не можна — значень проблеми й кошторису немає, лишаються
   // вид документа, телефон (факт із документа, не вигадка) і примітки.
+  // Попередження про суму рахує лише код: такі примітки моделі відкидаємо (у needs_info позицій і суми вже немає).
+  const notes = normalizeNotes(draft.notes.filter((note) => !/^items add up to /i.test(note)));
   if (draft.status === "needs_info") {
-    return { ...draft, phone: normalizePhone(draft.phone), description: null, category: null, urgency: null, items: null, total: null };
+    return { ...draft, phone: normalizePhone(draft.phone), description: null, category: null, urgency: null, items: null, total: null, notes: capNotes(notes) };
   }
   const warning = totalWarning(draft.items, draft.total);
-  const notes = normalizeNotes(draft.notes.filter((note) => !/^items add up to /i.test(note)));
   return { ...draft, phone: normalizePhone(draft.phone), notes: capNotes(warning ? [...notes, warning] : notes) };
 }
