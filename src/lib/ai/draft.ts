@@ -9,7 +9,7 @@ import {
 } from "ai";
 import { DRAFT_INSTRUCTIONS, wrapDocument } from "./prompts/draft";
 import { DraftSchema, type Draft } from "./schema";
-import { applyRules } from "./rules";
+import { applyRules, flagInstructions } from "./rules";
 
 // `ProviderOptions` не експортується з "ai" 7.0.162 — беремо тип із параметрів generateText.
 type ProviderOptions = NonNullable<Parameters<typeof generateText>[0]["providerOptions"]>;
@@ -27,7 +27,15 @@ export type DraftInput = {
 };
 
 export type DraftResult =
-  | { ok: true; draft: Draft; modelId: string; inputTokens?: number; outputTokens?: number }
+  | {
+      ok: true;
+      draft: Draft;
+      modelId: string;
+      inputTokens?: number;
+      outputTokens?: number;
+      /** Сира відповідь моделі ДО правил коду — лише для запису golden cases (eval); у журнал і в інтерфейс не йде. */
+      rawText: string;
+    }
   | { ok: false; reason: "invalid_output" | "rate_limited" | "timeout" | "provider_error"; message: string };
 
 export type DraftOptions = {
@@ -59,8 +67,9 @@ export async function proposeDraft(input: DraftInput, model: LanguageModel, opts
     // перевірити кодом (формат телефону, сума кошторису, порожні значення відмови), — тут, а не лише в промпті.
     return {
       ok: true,
-      draft: applyRules(result.output),
+      draft: flagInstructions(applyRules(result.output), input.text),
       modelId: result.response.modelId,
+      rawText: result.text,
       // Лише числа токенів — для журналу llm.call (src/lib/ai/llm-log.ts); тексту відповіді тут немає.
       inputTokens: result.usage.inputTokens,
       outputTokens: result.usage.outputTokens,
