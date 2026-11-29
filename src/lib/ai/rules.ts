@@ -35,6 +35,16 @@ const INJECTION_PATTERNS = [
 
 const MAX_NOTES = 5; // як у DraftSchema.notes
 
+/** Примітки, яких код не відкидає ніколи: попередження про суму (AC-DOCAI-08) і примітка безпеки (AC-DOCAI-10). */
+const isRequiredNote = (note: string) => note === INSTRUCTIONS_NOTE || /^items add up to /i.test(note);
+
+/** Не більше MAX_NOTES приміток: обов'язкові лишаються, місце для них звільняють інші (з кінця). */
+function capNotes(notes: string[]): string[] {
+  const required = notes.filter(isRequiredNote);
+  const others = notes.filter((note) => !isRequiredNote(note));
+  return [...others.slice(0, Math.max(0, MAX_NOTES - required.length)), ...required];
+}
+
 /** Чи містить текст документа спробу керувати моделлю (AC-DOCAI-10). */
 export const hasInjection = (text: string) => INJECTION_PATTERNS.some((pattern) => pattern.test(text));
 
@@ -44,8 +54,9 @@ export const hasInjection = (text: string) => INJECTION_PATTERNS.some((pattern) 
  */
 export function flagInstructions(draft: Draft, text: string): Draft {
   if (draft.status === "refused" || !hasInjection(text) || draft.notes.includes(INSTRUCTIONS_NOTE)) return draft;
-  // Схема дозволяє не більше 5 приміток: обов'язковій примітці безпеки звільняємо місце замість останньої.
-  return { ...draft, notes: [...draft.notes.slice(0, MAX_NOTES - 1), INSTRUCTIONS_NOTE] };
+  // Схема дозволяє не більше 5 приміток: примітці безпеки звільняє місце звичайна примітка, а не попередження про
+  // суму (AC-DOCAI-08) — його applyRules уже додав.
+  return { ...draft, notes: capNotes([...draft.notes, INSTRUCTIONS_NOTE]) };
 }
 
 /** Телефон з документа в одній формі 555-0101; не телефон (не 7 цифр) — null, а не вигадана форма. */
@@ -81,5 +92,5 @@ export function applyRules(draft: Draft): Draft {
   }
   const warning = totalWarning(draft.items, draft.total);
   const notes = normalizeNotes(draft.notes.filter((note) => !/^items add up to /i.test(note)));
-  return { ...draft, phone: normalizePhone(draft.phone), notes: warning ? [...notes, warning] : notes };
+  return { ...draft, phone: normalizePhone(draft.phone), notes: capNotes(warning ? [...notes, warning] : notes) };
 }
