@@ -12,7 +12,8 @@
 | Акаунти | пароль — `DEMO_USER_PASSWORD` з `accounts.zip`. Менеджер запуску **A** — `manager.a@example.test`; інший менеджер **B** — `manager.b@example.test`; підрядник **V** — `vendor.v@example.test`; адміністратор — `admin@example.test` |
 | Запуск для тестів | під A: **Templates → Launch** будь-якого шаблону, Case name `Apartment 12, leak`; на формі запуску одну задачу призначте B, ще одну — V. Менеджером запуску стає A |
 | Де блок | сторінка запуску → блок **«Parse a document»**: поле тексту, кнопка **«Upload a text file»**, кнопка **«Propose values»** |
-| Перед кожним кейсом | очистіть блок (**Discard**) і вставте текст кейсу повністю, без лапок |
+| Перед кожним кейсом | очистіть блок (**Discard**) і вставте текст кейсу повністю, без лапок — або завантажте готовий файл кейсу через «Upload a text file» |
+| Готові файли | `docs/qa/ai-parsing-samples/T-NN-*.txt` — тексти кейсів T-01…T-11 (UTF-8); для T-13 — `T-01-dripping-tap.txt` |
 
 Позначки результату: ✅ — збігається з «Очікується», ❌ — ні (опишіть, що побачили), ⚠️ — збігається за змістом, але
 формулювання інше (опис моделі може відрізнятися словами — це нормально, якщо зміст той самий).
@@ -129,7 +130,7 @@ Tonight's menu: tomato soup 6.50, roast chicken 14.00, apple pie 5.00
 
 ### T-13 · Файл .txt (позитивний)
 
-Збережіть текст T-01 у файл `request.txt` (UTF-8) → «Upload a text file» → `request.txt` → «Propose values».
+«Upload a text file» → `docs/qa/ai-parsing-samples/T-01-dripping-tap.txt` → «Propose values».
 
 **Очікується:** текст з'являється в полі, результат — як у T-01.
 
